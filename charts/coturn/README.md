@@ -17,6 +17,8 @@ from the rest of the Wire services. Further details may be found in
 Wire's documentation for Restund, another TURN implementation, on
 [this](https://docs.wire.com/understand/restund.html#network) page.
 
+coturn allocates relay endpoints on UDP ports 49152 to 65535 by default. To use another range, for example because another `hostNetwork` service on the same node (such as sftd) takes its ports from the kernel's ephemeral range, set `coturnTurnRelayMinPort` and `coturnTurnRelayMaxPort`; they are rendered as coturn's `min-port` and `max-port`, both inclusive, and an unset one keeps its default. No Service or container port follows the range, so open it in the node's firewall.
+
 coturn can optionally be configured to expose a TLS control port. The TLS
 private key and certificates should be provided in a `Secret` whose name is
 given in `tls.secretRef`.
