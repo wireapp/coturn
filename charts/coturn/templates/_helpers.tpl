@@ -106,3 +106,50 @@ external-ip embeds it (including the PUBLIC/PRIVATE form). Returns "true" or "".
 {{- end -}}
 {{- if $found -}}true{{- end -}}
 {{- end -}}
+
+{{/*
+UDP relay port range: min-port and max-port, each rendered only when its value
+is set, so an unset value keeps coturn's compiled-in default (49152 and 65535,
+src/apps/relay/turn_ports.h). Both bounds are inclusive. coturn does not check
+the values itself: it stores them with atoi() in a uint16_t and, when the lower
+bound ends up above the upper one, creates no port table, and the first relay
+allocation then locks a mutex through a null pointer (turn_ports.c). So the
+chart checks the effective range, with the default standing in for an unset
+bound.
+Returns the directives one per line, or "" when neither value is set.
+*/}}
+{{- define "coturn.relayPortRange" -}}
+{{- $min := .Values.coturnTurnRelayMinPort -}}
+{{- $max := .Values.coturnTurnRelayMaxPort -}}
+{{- $effMin := 49152 -}}
+{{- $effMax := 65535 -}}
+{{- if not (kindIs "invalid" $min) -}}
+{{- if not (regexMatch "^[0-9]+$" (toString $min)) -}}
+{{- fail (printf "coturnTurnRelayMinPort must be a whole number from 1 to 65535, got %v" $min) -}}
+{{- end -}}
+{{- $effMin = int $min -}}
+{{- end -}}
+{{- if not (kindIs "invalid" $max) -}}
+{{- if not (regexMatch "^[0-9]+$" (toString $max)) -}}
+{{- fail (printf "coturnTurnRelayMaxPort must be a whole number from 1 to 65535, got %v" $max) -}}
+{{- end -}}
+{{- $effMax = int $max -}}
+{{- end -}}
+{{- if or (lt $effMin 1) (gt $effMin 65535) -}}
+{{- fail (printf "coturnTurnRelayMinPort must be from 1 to 65535, got %d" $effMin) -}}
+{{- end -}}
+{{- if or (lt $effMax 1) (gt $effMax 65535) -}}
+{{- fail (printf "coturnTurnRelayMaxPort must be from 1 to 65535, got %d" $effMax) -}}
+{{- end -}}
+{{- if gt $effMin $effMax -}}
+{{- fail (printf "the relay port range is empty: min-port %d is above max-port %d (an unset bound is coturn's default, 49152 or 65535)" $effMin $effMax) -}}
+{{- end -}}
+{{- $lines := list -}}
+{{- if not (kindIs "invalid" $min) -}}
+{{- $lines = append $lines (printf "min-port=%d" $effMin) -}}
+{{- end -}}
+{{- if not (kindIs "invalid" $max) -}}
+{{- $lines = append $lines (printf "max-port=%d" $effMax) -}}
+{{- end -}}
+{{- join "\n" $lines -}}
+{{- end -}}

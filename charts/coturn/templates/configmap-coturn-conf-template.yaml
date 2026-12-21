@@ -32,6 +32,9 @@ data:
     listening-ip={{ include "coturn.listenIp" . }}
     listening-port={{ .Values.coturnTurnListenPort }}
     relay-ip={{ include "coturn.relayIp" . }}
+    {{- with include "coturn.relayPortRange" . }}
+    {{- . | nindent 4 }}
+    {{- end }}
     {{- if .Values.coturnTurnExternalIP }}
     external-ip={{ default "__COTURN_EXT_IP__" .Values.coturnTurnExternalIP }}
     {{- end }}

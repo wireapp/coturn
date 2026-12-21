@@ -134,6 +134,23 @@ coturnTurnTlsListenPort: 5349
 #                               IP.
 coturnTurnExternalIP: null
 
+# Relay port range: the UDP ports coturn allocates relay endpoints on, rendered
+# as min-port and max-port. Both bounds are inclusive. Each is rendered only when
+# set; an unset bound keeps coturn's compiled-in default, 49152 for min-port and
+# 65535 for max-port (RFC 5766). Set them when another service on the same node
+# uses ports in that range, for example sftd, whose media ports come from the
+# kernel's ephemeral range (net.ipv4.ip_local_port_range, 32768-60999 on a
+# default Linux kernel). With hostNetwork no Service or container port follows
+# the range: open it in the node's firewall. The chart fails to render unless
+# each bound is a whole number from 1 to 65535 and the effective min-port is not
+# above the effective max-port (an unset bound counts as its default).
+#
+# Example: keep coturn above Linux's default ephemeral range.
+#   coturnTurnRelayMinPort: 61000
+#   coturnTurnRelayMaxPort: 65535
+coturnTurnRelayMinPort: null
+coturnTurnRelayMaxPort: null
+
 # coturnPrometheusIP:
 
 # federation-listening-ip: the address coturn's federation (server-to-server)
