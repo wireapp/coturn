@@ -6,6 +6,14 @@ You need to supply a list of one or more zrest secrets at the key
 `secrets.zrestSecrets`. The secret provided to the brig chart in
 `secrets.turn.secret` must be included in this list.
 
+Alternatively, set `secrets.secretRef` to the name of an existing `Secret`
+in the release namespace, and the chart will not render its own. The key
+`secrets.secretKey` (default `zrest_secret.txt`) must hold the zrest secrets,
+one per line. `secrets.zrestSecrets` and `secrets.secretRef` are mutually
+exclusive. coturn reads the secrets only at startup, so restart the pods after
+changing that `Secret`, for example with a reloader annotation in
+`podAnnotations`.
+
 Note that coturn pods are deployed with `hostNetwork: true`, as they need to
 listen on a wide range of UDP ports. Additionally, some TCP ports need to be
 exposed on the hosting node, which are listed in `values.yaml`.

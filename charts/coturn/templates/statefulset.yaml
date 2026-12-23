@@ -27,7 +27,9 @@ spec:
         checksum/configmap-allowlist: {{ include (print .Template.BasePath "/configmap-allowlist.yaml") . | sha256sum }}
         {{- end }}
         checksum/configmap-coturn: {{ include (print .Template.BasePath "/configmap-coturn-conf-template.yaml") . | sha256sum }}
+        {{- if not .Values.secrets.secretRef }}
         checksum/secret: {{ include (print .Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
         {{- if and .Values.federate.enabled .Values.federate.dtls.enabled .Values.ca.enabled .Values.ca.cert }}
         checksum/secret-ca: {{ include (print .Template.BasePath "/secret-ca-certificate.yaml") . | sha256sum }}
         {{- end }}
@@ -57,7 +59,14 @@ spec:
             name: coturn
         - name: secrets
           secret:
+            {{- if .Values.secrets.secretRef }}
+            secretName: {{ .Values.secrets.secretRef }}
+            items:
+              - key: {{ .Values.secrets.secretKey | default "zrest_secret.txt" }}
+                path: zrest_secret.txt
+            {{- else }}
             secretName: coturn
+            {{- end }}
         - name: coturndb
           emptyDir:
             medium: Memory

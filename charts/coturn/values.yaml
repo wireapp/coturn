@@ -56,6 +56,10 @@ securityContext:
   # https://kubesec.io/basics/containers-securitycontext-runasuser/
   runAsUser: 31338
 
+secrets:
+  secretRef:
+  secretKey: zrest_secret.txt
+
 coturnTurnListenPort: 3478
 coturnMetricsListenPort: 9641
 coturnTurnTlsListenPort: 5349
