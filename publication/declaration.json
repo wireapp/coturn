@@ -1,81 +1,35 @@
 {
   "schemaVersion": "wire.component-release/v1alpha2",
   "component": "coturn",
-  "version": "5.6.0",
-  "summary": "coturn moves to the Wire release standard: versions are SemVer from now on, starting at 5.6.0, and the image and the Helm chart share that version. The server is the one of 4.6.2-federation-wireapp.59 with two fixes, TURNS clients are no longer asked for a client certificate and the rate limiter no longer races with its pruning. Deploy the image and the chart of the same release.",
+  "version": "5.7.0",
+  "summary": "The Helm chart can take the TURN authentication (zrest) secrets from an existing Kubernetes Secret through secrets.secretRef, so they no longer have to go through the Helm values. The server and the image recipe are the same as in 5.6.0; the image is rebuilt and picks up the Debian bookworm package updates available at build time. Existing values keep working unchanged.",
   "upgrade_from": ">=4.6.2-federation-wireapp.55",
   "changes": [
     {
-      "kind": "changed",
-      "description": "Versioning: coturn is now versioned X.Y.Z, starting at 5.6.0, right after the 5.5.x coturn charts already published. The image quay.io/wire/coturn and the Helm chart carry the same version, and the chart is also published to oci://quay.io/wire/charts/stable/coturn. Pin coturn 5.6.0 instead of 4.6.2-federation-wireapp.N.",
-      "breaking": true,
-      "links": []
-    },
-    {
-      "kind": "changed",
-      "description": "The Helm chart declares kubeVersion >=1.21.0-0: on an older cluster the install fails straight away. Upgrade the cluster first.",
-      "breaking": true,
-      "links": []
-    },
-    {
-      "kind": "changed",
-      "description": "The image moves from Debian bullseye, out of support, to Debian bookworm, and coturn now links against OpenSSL 3 instead of OpenSSL 1.1.",
-      "breaking": false,
-      "links": []
-    },
-    {
-      "kind": "fixed",
-      "description": "TURNS clients without a client certificate are accepted again: the chart no longer sets CA-file and gives federation its own CA bundle, federation-CA-file. Federation peers are still verified. Deploy the image of the same release: an older image ignores federation-CA-file and accepts federation peers without checking their certificate.",
+      "kind": "added",
+      "description": "Chart: set secrets.secretRef to the name of an existing Secret in the release namespace to use it for the zrest secrets, one per line, under the key secrets.secretKey (default zrest_secret.txt). The chart then renders no Secret of its own. secrets.zrestSecrets and secrets.secretRef are mutually exclusive and the install fails when both are set. coturn reads the secrets only at startup: restart the pods after changing that Secret, for example with a reloader annotation in podAnnotations.",
       "breaking": false,
       "links": [
-        "https://github.com/wireapp/coturn/pull/70",
-        "https://github.com/wireapp/coturn/commit/633790f5",
-        "https://github.com/wireapp/coturn/commit/0215bdb5"
-      ]
-    },
-    {
-      "kind": "fixed",
-      "description": "A federation CA bundle that cannot be found no longer switches off the TLS and DTLS client listeners; only federation peers are rejected.",
-      "breaking": false,
-      "links": [
-        "https://github.com/wireapp/coturn/pull/70",
-        "https://github.com/wireapp/coturn/commit/100c81b7"
-      ]
-    },
-    {
-      "kind": "fixed",
-      "description": "The rate limiter no longer reads its address table while another thread inserts or prunes entries.",
-      "breaking": false,
-      "links": [
-        "https://github.com/wireapp/coturn/pull/77",
-        "https://github.com/wireapp/coturn/commit/179a8e3f"
-      ]
-    },
-    {
-      "kind": "deprecated",
-      "description": "ca.enabled will be removed in a future release. A custom bundle will then be used whenever ca.secretRef or ca.cert is set, and turning off federation peer validation will no longer be possible.",
-      "breaking": false,
-      "links": [
-        "https://github.com/wireapp/coturn/pull/70",
-        "https://github.com/wireapp/coturn/commit/dd0672d9"
+        "https://github.com/wireapp/coturn/pull/83",
+        "https://github.com/wireapp/coturn/commit/17460466"
       ]
     }
   ],
   "migrations": [],
   "configuration": [
     {
-      "key": "ca",
-      "change": "changed",
+      "key": "secrets.secretRef",
+      "change": "added",
       "required": false,
       "default": null,
-      "description": "The CA bundle is rendered as federation-CA-file inside the federate.dtls block instead of CA-file, and only when federate.enabled and federate.dtls.enabled are both true; the CA secret and its mount are not created otherwise. Existing values render the same CA choice: nothing to change."
+      "description": "Name of an existing Secret in the release namespace holding the zrest secrets. When set, the chart renders no Secret and secrets.zrestSecrets must be left unset. Leave it unset to keep using secrets.zrestSecrets: nothing to change."
     },
     {
-      "key": "ca.enabled",
-      "change": "changed",
+      "key": "secrets.secretKey",
+      "change": "added",
       "required": false,
-      "default": "false",
-      "description": "Deprecated, to be removed in a future release. Set ca.secretRef or ca.cert for a custom bundle and stop relying on ca.enabled: true without a bundle, which turns off federation peer validation."
+      "default": "zrest_secret.txt",
+      "description": "Key of the Secret named by secrets.secretRef that holds the zrest secrets, one per line. Only used with secrets.secretRef."
     }
   ]
 }
